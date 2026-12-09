@@ -1,15 +1,31 @@
 # Discourse reCAPTCHA reload
 
-A companion to the bundled Discourse Captcha plugin. It covers Google reCAPTCHA v2 and v3. When a visitor leaves signup, login, or an invitation through in-app navigation, it reloads the destination if Discourse loaded the configured provider's script in that document. The reload ends the script's execution and removes any badge it added.
+A companion plugin for sites using Google reCAPTCHA v2 or v3 through the bundled Discourse Captcha plugin. It ends the reCAPTCHA script's lifetime when a visitor leaves an authentication flow.
 
-## Installation
+## Why it exists
 
-Place this directory under `plugins/` and restart Discourse. For a self-hosted Docker installation, include this plugin in your usual plugin install hook and rebuild. The plugin activates automatically when Discourse Captcha is enabled and the provider is set to `recaptcha_v2` or `recaptcha_v3`. It has no settings of its own.
+Discourse loads reCAPTCHA when an authentication screen needs it. When a visitor follows an in-app link, Discourse changes the screen within the same browser document. The form can disappear while Google's script, timers, and event listeners stay active. The v3 badge can also remain visible on the topic list. This plugin gives that script a shorter lifetime so it stops running during ordinary browsing. [Original report on Discourse Meta](https://meta.discourse.org/t/discourse-captcha/291383/34?tl=en)
 
-## Behaviour
+## How it works
 
-Existing full-page authentication redirects already create a fresh document. The workaround covers in-app navigation out of the authentication routes. A failed attempt keeps the form open so the visitor can correct it and retry. Moving between the authentication routes preserves form handoff, and a pending-approval screen stays visible until the visitor leaves.
+After an in-app transition from signup, login, or an invitation to another part of the site, the plugin checks whether the current document contains the bundled provider's reCAPTCHA script. It identifies v2 and v3 by the callback in the script URL. When it finds the script, it reloads the destination URL once. The new document discards the old script's execution environment and any badge it added.
 
-The workaround recognizes the script by the callbacks used by the bundled reCAPTCHA components. Remove this companion plugin after the bundled plugin handles the script lifecycle.
+Regular full-page authentication redirects already create a fresh document. A failed attempt stays on the form so visitors can correct it and retry, and a pending-approval screen stays visible until the visitor leaves. Links between authentication screens keep the same document so Discourse can hand off form state.
 
-[Original report](https://meta.discourse.org/t/discourse-captcha/291383/34?tl=en)
+## Install on a self-hosted site
+
+Add this clone command to the existing `after_code` plugin installation hook in `containers/app.yml`, alongside your other plugin clone commands.
+
+```sh
+git clone https://github.com/merefield/discourse-recaptcha-reload.git
+```
+
+Rebuild from `/var/discourse` with `./launcher rebuild app`. [Discourse’s self-hosted plugin installation guide](https://meta.discourse.org/t/install-plugins-on-a-self-hosted-site/19157)
+
+The companion activates automatically when `discourse_captcha_enabled` is on and `discourse_captcha_provider` is set to `recaptcha_v2` or `recaptcha_v3`. Manage the site and secret keys through the bundled Discourse Captcha plugin.
+
+## Verify the behaviour
+
+While logged out, open signup and reach the step that loads reCAPTCHA. In your browser's Network panel, enable **Preserve log**, then click the site logo. The destination should make a new document request and should load without the reCAPTCHA badge. In an email-code flow, leaving before the CAPTCHA step should keep the normal in-app navigation.
+
+Once the bundled plugin manages reCAPTCHA's lifecycle, remove this companion's clone command and rebuild.
