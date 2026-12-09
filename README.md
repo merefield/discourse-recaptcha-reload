@@ -8,7 +8,9 @@ Discourse loads reCAPTCHA when an authentication screen needs it. When a visitor
 
 ## How it works
 
-After an in-app transition from signup, login, or an invitation to another part of the site, the plugin checks whether the current document contains the bundled provider's reCAPTCHA script. It identifies v2 and v3 by the callback in the script URL. When it finds the script, it reloads the destination URL once. The new document discards the old script's execution environment and any badge it added.
+When a visitor follows a link from signup, login, or an invitation to another part of the site, the plugin checks whether the current document contains the bundled provider's reCAPTCHA script. It identifies v2 and v3 by the callback in the script URL. For links handled by Discourse's navigation hook, the browser goes straight to a new document with the full destination URL, including any query string and fragment. The previous document stays on the original URL until the browser leaves it.
+
+Navigation that bypasses the hook, such as the browser's Back button, reloads the destination after Discourse finishes the transition. In both cases the new document discards the previous script's execution environment and any badge it added.
 
 Regular full-page authentication redirects already create a fresh document. A failed attempt stays on the form so visitors can correct it and retry, and a pending-approval screen stays visible until the visitor leaves. Links between authentication screens keep the same document so Discourse can hand off form state.
 
