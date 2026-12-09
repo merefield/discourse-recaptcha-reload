@@ -2,7 +2,7 @@ import { next } from "@ember/runloop";
 import { apiInitializer } from "discourse/lib/api";
 import getURL from "discourse/lib/get-url";
 
-const AUTH_ROUTES = new Set(["signup", "login", "invites.show"]);
+const AUTH_ROUTES = new Set(["signup", "login"]);
 const RECAPTCHA_CALLBACKS = {
   recaptcha_v2: "discourseReCaptchaCallback",
   recaptcha_v3: "discourseReCaptchaV3Callback",
